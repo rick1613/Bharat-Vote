@@ -1,0 +1,62 @@
+-- demo_schema_postgres.sql - Dummy election data schema for Bharat Vote demo (Postgres)
+
+CREATE TABLE IF NOT EXISTS constituencies (
+  id UUID PRIMARY KEY,
+  state TEXT NOT NULL,
+  district TEXT NOT NULL,
+  assembly_constituency_code TEXT NOT NULL,
+  assembly_constituency_name TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  UNIQUE (assembly_constituency_code)
+);
+
+CREATE TABLE IF NOT EXISTS wards (
+  id UUID PRIMARY KEY,
+  constituency_id UUID NOT NULL REFERENCES constituencies(id) ON DELETE CASCADE,
+  ward_no INT NOT NULL,
+  area_name TEXT NOT NULL,
+  polling_part_start INT NOT NULL,
+  polling_part_end INT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  CHECK (polling_part_start <= polling_part_end),
+  UNIQUE (constituency_id, ward_no)
+);
+
+CREATE TABLE IF NOT EXISTS politicians (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL,
+  party TEXT NOT NULL,
+  symbol TEXT NOT NULL,
+  profile_image TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TYPE election_type_enum AS ENUM ('MUNICIPAL', 'PANCHAYAT');
+CREATE TYPE election_status_enum AS ENUM ('UPCOMING', 'LIVE', 'CLOSED');
+
+CREATE TABLE IF NOT EXISTS elections (
+  id UUID PRIMARY KEY,
+  election_name TEXT NOT NULL,
+  election_type election_type_enum NOT NULL,
+  constituency_id UUID NOT NULL REFERENCES constituencies(id) ON DELETE CASCADE,
+  start_time TIMESTAMP NOT NULL,
+  end_time TIMESTAMP NOT NULL,
+  status election_status_enum NOT NULL DEFAULT 'UPCOMING',
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS candidates (
+  id UUID PRIMARY KEY,
+  politician_id UUID NOT NULL REFERENCES politicians(id) ON DELETE RESTRICT,
+  ward_id UUID NOT NULL REFERENCES wards(id) ON DELETE CASCADE,
+  election_type election_type_enum NOT NULL,
+  manifesto TEXT NULL,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  UNIQUE (ward_id, politician_id, election_type)
+);
+
+CREATE INDEX IF NOT EXISTS idx_wards_constituency ON wards(constituency_id);
+CREATE INDEX IF NOT EXISTS idx_wards_polling_parts ON wards(constituency_id, polling_part_start, polling_part_end);
+CREATE INDEX IF NOT EXISTS idx_candidates_ward ON candidates(ward_id);
+CREATE INDEX IF NOT EXISTS idx_elections_constituency ON elections(constituency_id);

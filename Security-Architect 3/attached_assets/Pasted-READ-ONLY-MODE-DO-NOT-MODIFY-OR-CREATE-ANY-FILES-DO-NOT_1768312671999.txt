@@ -1,0 +1,80 @@
+READ-ONLY MODE. DO NOT MODIFY OR CREATE ANY FILES. DO NOT SUGGEST CHANGES.
+Your job is ONLY to DESCRIBE what already exists in THIS Replit workspace.
+
+Analyze the current codebase (frontend + backend + database models + config + seed scripts if present) and produce a complete documentation-style explanation.
+
+Hard rules:
+- Do NOT propose improvements.
+- Do NOT generate patches, diffs, or new code.
+- Do NOT add TODOs or “you should” recommendations.
+- Do NOT invent features.
+- If something is missing, simply say “Not found in repository” (and move on).
+
+Output format (use these exact headings):
+
+1) PROJECT OVERVIEW
+- What Bharat Vote is (1 short paragraph)
+- Main features supported by the current codebase (bullet list)
+
+2) SYSTEM ARCHITECTURE (AS IMPLEMENTED)
+- Frontend: framework, routing/pages/components (list actual files)
+- Backend: framework, entrypoint, routers/modules (list actual files)
+- Database: ORM/models/tables (list actual models)
+- External services actually used (OpenAI, Twilio, SendGrid, etc.) only if imports/config exist
+
+3) END-TO-END WORKFLOW (AS IMPLEMENTED)
+Describe the actual workflow a user follows in the running system, step-by-step:
+- Registration/login
+- Upload/verification
+- OTP/token
+- Vote casting
+- Receipt
+- Results
+For each step, include:
+- Which frontend screen/component triggers it
+- Which backend endpoint it calls
+- What is stored/updated in DB
+
+4) API INVENTORY (AS IMPLEMENTED)
+List EVERY backend endpoint found, grouped by router/module:
+For each endpoint include:
+- Method + Path
+- Purpose (1 line)
+- Auth required? (JWT/admin/none) based on code
+- Request format (JSON/multipart/query)
+- Response format (based on code)
+- DB side-effects (based on code)
+
+5) DATABASE SCHEMA (AS IMPLEMENTED)
+For each table/model:
+- Table name
+- Fields + types
+- Primary key
+- Foreign keys/relationships
+- Unique constraints/indexes if present
+
+6) SECURITY MECHANISMS (AS IMPLEMENTED)
+Only describe what exists in code:
+- JWT usage (where issued/validated)
+- OTP generation/validation rules
+- Token single-use rules
+- Hashing (what gets hashed)
+- Rate limiting / CORS settings
+- Any audit logging
+
+7) HOW TO RUN (AS IMPLEMENTED)
+Describe the exact run steps for THIS repo (from package scripts, README, replit config):
+- Commands to start backend
+- Commands to start frontend
+- Ports
+- Env vars required (only those referenced in code)
+
+8) DEMO WALKTHROUGH (AS IMPLEMENTED)
+Write a simple demo script:
+- What to click in UI
+- What expected output is
+- What to show in /docs or logs
+Again: ONLY based on current behavior.
+
+End with:
+“FILES SCANNED:” and list key directories/files you used for the summary.

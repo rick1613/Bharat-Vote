@@ -1,0 +1,49 @@
+Revise the plan with these clarifications and constraints:
+
+1) Single source of truth (Backend-owned security)
+- Authentication + authorization are fully BACKEND-owned.
+- Use backend-issued JWT sessions for login (email/phone).
+- Do NOT use Firebase Auth (to avoid double-JWT / identity mismatch).
+- Frontend must never trust or send voter_id as authority; backend derives voter identity from JWT only.
+
+2) One-way locks (hard rules)
+- Verification is one-way:
+  - Once verification_status == APPROVED, voter cannot re-upload ID or re-verify.
+- Token is one-time and one-per-voter:
+  - Once token_issued == true, voter cannot issue another token ever (even if expired).
+- Voting is one-time:
+  - Once voted == true, voter cannot vote again.
+  - Token must be burned atomically during cast vote.
+
+3) OTP rules (backend-only)
+- OTP generated and verified only by backend.
+- OTP stored hashed with expiry (2–5 min), max 5 attempts, request cooldown (>=60s), per-IP + per-account rate limits.
+- OTP returned only in MVP/debug mode and printed in backend logs behind DEBUG=true flag.
+
+4) Anonymous voting + receipts
+- Votes table/collection must never contain voter_id or any linkable identifier.
+- Receipt hash must be unique and must NOT reveal vote choice.
+- My Vote Details page must show only: verification_status, ward, voted, voted_at, receipt_hash (never candidate).
+
+5) Admin security
+- Admin endpoints must be protected (admin key in header, not query param; e.g., X-Admin-Key).
+- Add admin audit logs for verify/reject/ward assignment/news publish actions.
+
+6) Data integrity
+- Enforce atomic transactions for castVote.
+- Add uniqueness constraints:
+  - voter identifier unique (email/phone)
+  - token_hash unique
+  - receipt_hash unique
+  - (preferred) one token record per voter.
+
+7) Public pages
+- Public News feed (read-only for users, admin can create/update).
+- Public Results dashboard (read-only) with auto-refresh (poll every 2 seconds or realtime).
+- Dashboard should strictly enable/disable actions based on backend state.
+
+8) UI
+- Government-themed UI: saffron (#FF9933), white, green (#138808), navy text accents.
+- Tailwind CSS with clean, trusted layout + clear status banners.
+
+Keep all original features, but ensure this backend-owned model is followed everywhere to prevent crashes and security gaps.

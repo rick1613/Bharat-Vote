@@ -1,0 +1,177 @@
+# seed_demo_data.py
+# Demo electoral dataset for Kolkata (Bharat Vote) — idempotent + rotating candidates.
+
+import os
+from sqlalchemy.orm import Session
+
+from app.database import SessionLocal, engine
+from app.models import Base, Constituency, Ward, Politician, Candidate
+
+Base.metadata.create_all(bind=engine)
+
+
+def main():
+    db: Session = SessionLocal()
+    try:
+        # Optional: clear demo tables
+        if os.getenv("CLEAR_DEMO_DATA", "false").lower() == "true":
+            db.query(Candidate).delete()
+            db.query(Ward).delete()
+            db.query(Politician).delete()
+            db.query(Constituency).delete()
+            db.commit()
+            print("🧹 Cleared old demo data.")
+
+        # ---------------------------
+        # 1) Constituencies (skip if exists)
+        # ---------------------------
+        constituencies = [
+            ("WB-158", "West Bengal", "Kolkata", "Behala Paschim"),
+            ("WB-159", "West Bengal", "Kolkata", "Behala Purba"),
+            ("WB-161", "West Bengal", "Kolkata", "Rashbehari"),
+            ("WB-163", "West Bengal", "Kolkata", "Jadavpur"),
+        ]
+
+        constituency_map = {}
+
+        for code, state, district, name in constituencies:
+            existing = (
+                db.query(Constituency)
+                .filter(Constituency.assembly_constituency_code == code)
+                .one_or_none()
+            )
+            if existing:
+                constituency_map[code] = existing.id
+                continue
+
+            c = Constituency(
+                state=state,
+                district=district,
+                assembly_constituency_code=code,
+                assembly_constituency_name=name,
+            )
+            db.add(c)
+            db.flush()
+            constituency_map[code] = c.id
+
+        # ---------------------------
+        # 2) Wards (skip if exists)
+        # ---------------------------
+        wards = [
+            ("WB-158", 126, "Behala Chowrasta", 1, 6),
+            ("WB-158", 127, "Sakherbazar", 7, 12),
+            ("WB-158", 128, "Thakurpukur", 13, 18),
+
+            ("WB-159", 129, "Joka", 1, 5),
+            ("WB-159", 130, "Parnasree", 6, 11),
+            ("WB-159", 131, "Barisha", 12, 17),
+
+            ("WB-161", 87, "Rashbehari Avenue", 1, 6),
+            ("WB-161", 88, "Gariahat", 7, 13),
+            ("WB-161", 89, "Ballygunge", 14, 20),
+
+            ("WB-163", 95, "Jadavpur", 1, 7),
+            ("WB-163", 96, "Bijoygarh", 8, 14),
+            ("WB-163", 97, "Regent Estate", 15, 21),
+        ]
+
+        ward_map = {}  # ward_no -> ward_id
+
+        for ac, no, area, start, end in wards:
+            existing = (
+                db.query(Ward)
+                .filter(
+                    Ward.constituency_id == constituency_map[ac],
+                    Ward.ward_no == no,
+                )
+                .one_or_none()
+            )
+            if existing:
+                ward_map[no] = existing.id
+                continue
+
+            w = Ward(
+                constituency_id=constituency_map[ac],
+                ward_no=no,
+                area_name=area,
+                polling_part_start=start,
+                polling_part_end=end,
+            )
+            db.add(w)
+            db.flush()
+            ward_map[no] = w.id
+
+        # ---------------------------
+        # 3) Politicians (skip if exists)
+        # ---------------------------
+        politicians = [
+            ("Arindam Sen", "TDP", "🌸"),
+            ("Suman Chatterjee", "BJPD", "🪷"),
+            ("Rina Mukherjee", "LFD", "⚙️"),
+            ("Debashis Roy", "IND", "⭐"),
+            ("Ananya Ghosh", "TDP", "🌸"),
+            ("Pratik Banerjee", "BJPD", "🪷"),
+            ("Soumya Das", "LFD", "⚙️"),
+            ("Kunal Dutta", "IND", "⭐"),
+        ]
+
+        politician_ids = []
+
+        for name, party, symbol in politicians:
+            existing = (
+                db.query(Politician)
+                .filter(Politician.name == name, Politician.party == party)
+                .one_or_none()
+            )
+            if existing:
+                politician_ids.append(existing.id)
+                continue
+
+            p = Politician(name=name, party=party, symbol=symbol)
+            db.add(p)
+            db.flush()
+            politician_ids.append(p.id)
+
+        # ---------------------------
+        # 4) Candidates per Ward (rotating 3 unique candidates)
+        # ---------------------------
+        ward_nos = sorted(list(ward_map.keys()))
+        for idx, ward_no in enumerate(ward_nos):
+            ward_id = ward_map[ward_no]
+
+            picks = [
+                politician_ids[idx % len(politician_ids)],
+                politician_ids[(idx + 1) % len(politician_ids)],
+                politician_ids[(idx + 2) % len(politician_ids)],
+            ]
+
+            for pid in picks:
+                exists = (
+                    db.query(Candidate)
+                    .filter(
+                        Candidate.ward_id == ward_id,
+                        Candidate.politician_id == pid,
+                        Candidate.election_type == "MUNICIPAL",
+                    )
+                    .one_or_none()
+                )
+                if exists:
+                    continue
+
+                c = Candidate(
+                    politician_id=pid,
+                    ward_id=ward_id,
+                    election_type="MUNICIPAL",
+                    manifesto=f"Demo manifesto: Ward {ward_no} civic improvements (roads, water, sanitation).",
+                )
+                db.add(c)
+
+        db.commit()
+        print("✅ Demo Kolkata electoral data seeded successfully (safe to run multiple times).")
+
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    main()

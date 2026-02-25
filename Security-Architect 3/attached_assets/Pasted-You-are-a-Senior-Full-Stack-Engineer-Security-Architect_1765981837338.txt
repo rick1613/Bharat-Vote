@@ -1,0 +1,263 @@
+You are a Senior Full-Stack Engineer, Security Architect, and System Designer.
+
+Build a fully working, end-to-end MVP named **Bharat Vote** as a single repository:
+
+bharat-vote/
+  backend/
+  frontend/
+  README.md
+
+====================================================
+0) NON-NEGOTIABLE PRINCIPLES (DO NOT BREAK)
+====================================================
+• Backend-first architecture
+• Frontend NEVER decides:
+  - OTP generation
+  - token generation
+  - verification
+  - ward or candidate eligibility
+  - vote validity
+• Frontend only renders backend state + errors
+• One person → one verification → one token → one vote
+• Votes stored anonymously (no voter_id in votes table)
+• Receipt must never reveal vote choice
+• No TODOs, no placeholders, real runnable code
+
+====================================================
+1) TECH STACK
+====================================================
+Backend
+• FastAPI (Python)
+• SQLite (MVP), PostgreSQL-ready schema
+• SQLAlchemy ORM
+• JWT authentication
+• Hashing via passlib / hashlib
+
+Frontend
+• React (Vite)
+• Tailwind CSS
+• Government-style theme:
+  - Saffron #FF9933
+  - White
+  - Green #138808
+  - Navy accents
+• Font: PT Sans (fallback ok)
+
+====================================================
+2) STRICT WORKFLOW (IMMUTABLE)
+====================================================
+
+A) PUBLIC FLOW
+1. Home Page
+   - About Bharat Vote
+   - How voting works (timeline)
+   - Latest News (read-only)
+   - Live Results preview
+   - CTA: Login / Results / News
+
+B) VOTER FLOW
+2. Login
+   - User logs in using email or phone
+   - Backend creates/fetches voter
+   - Backend issues JWT session token
+   - Frontend stores JWT
+   - User cannot vote yet
+
+3. Dashboard
+   - Shows:
+     verification_status (PENDING / APPROVED / REJECTED)
+     ward (if assigned)
+     voted status
+     token_issued status
+   - Buttons enabled/disabled strictly from backend state
+
+4. ID Upload
+   - Upload Aadhaar/Voter ID image
+   - Backend stores file safely
+   - verification_status = PENDING
+   - Once APPROVED → ID upload permanently locked
+
+5. Admin Verification
+   - Admin approves/rejects voter
+   - Admin assigns ward (e.g., Ward-12)
+   - Once APPROVED → cannot revert
+
+6. Request OTP (backend only)
+   - Allowed only if:
+     verification_status == APPROVED
+     voted == false
+     token_issued == false
+   - Backend generates OTP
+   - Stores hashed OTP + expiry
+   - OTP returned ONLY for MVP and logged
+
+7. Verify OTP → Issue Token
+   - OTP verified backend-side
+   - Backend issues ONE voting token ever
+   - Token stored hashed
+   - token_issued = true
+   - Token shown ONCE
+
+8. Cast Vote
+   - Candidates fetched ONLY from backend for voter’s ward
+   - User submits token + candidate
+   - Backend validates EVERYTHING
+   - Token burned
+   - voter.voted = true
+   - Vote stored anonymously
+   - Receipt generated
+
+9. Receipt Page
+   - Shows:
+     receipt_hash
+     voted_at
+     ward
+   - Never shows candidate
+
+10. My Vote Details
+   - Shows:
+     verification_status
+     ward
+     voted status
+     voted_at
+     receipt_hash
+   - MUST NOT show vote choice
+
+C) ADMIN & RESULTS
+11. Admin Dashboard
+   - View voters
+   - Approve/reject & assign ward
+   - Manage candidates (optional)
+   - Publish news
+   - View live results
+
+12. Results
+   - Public results page
+   - Read-only
+   - Poll backend every 2 seconds
+
+====================================================
+3) ONE-WAY LOCK RULES (MANDATORY)
+====================================================
+• Once VERIFIED → cannot re-verify
+• Once TOKEN ISSUED → cannot issue again
+• Once VOTED → cannot vote again
+• Token usable exactly once
+• All enforced server-side
+
+====================================================
+4) SAFETY & SECURITY (MANDATORY)
+====================================================
+• JWT auth (no voter_id trust from frontend)
+• OTP:
+  - hashed
+  - TTL 2–5 minutes
+  - max 5 attempts
+• Token:
+  - hashed
+  - TTL 10–15 minutes
+  - UNIQUE per voter
+• Rate limiting on:
+  /login, /request-otp, /verify-otp, /issue-token, /cast-vote
+• File upload safety:
+  - image only
+  - size limit
+  - UUID filenames
+• DB constraints:
+  - voters.identifier UNIQUE
+  - vote_tokens.token_hash UNIQUE
+  - vote_tokens.voter_id UNIQUE
+  - votes.receipt_hash UNIQUE
+• Atomic DB transaction for voting
+• Admin auth via X-Admin-Key header
+• Admin audit logs
+• CORS locked to frontend origin
+• OTP/token logs only if DEBUG=true
+
+====================================================
+5) BACKEND STRUCTURE (REQUIRED)
+====================================================
+backend/
+  app/
+    main.py
+    db.py
+    models.py
+    schemas.py
+    security.py
+    seed.py
+    routes/
+      auth.py
+      voter.py
+      admin.py
+      results.py
+      news.py
+  requirements.txt
+  .env.example
+
+DATABASE TABLES:
+• voters
+• otp_records
+• vote_tokens
+• votes (anonymous)
+• candidates
+• news
+
+====================================================
+6) API CONTRACTS (STRICT)
+====================================================
+POST   /auth/login
+GET    /voter/me
+POST   /voter/upload-id
+POST   /voter/request-otp
+POST   /voter/verify-otp
+POST   /voter/issue-token
+GET    /voter/candidates
+POST   /voter/cast-vote
+GET    /voter/my-vote
+GET    /news
+GET    /results
+
+ADMIN:
+GET    /admin/voters
+POST   /admin/verify-voter
+GET    /admin/results
+POST   /admin/news
+
+====================================================
+7) FRONTEND PAGES (ALL REQUIRED)
+====================================================
+• Home
+• Login
+• Dashboard
+• ID Upload
+• OTP
+• Token
+• Cast Vote
+• Receipt
+• My Vote Details
+• News
+• Results
+• Admin Dashboard
+
+====================================================
+8) RUN INSTRUCTIONS (README)
+====================================================
+Backend:
+- python -m venv .venv
+- pip install -r requirements.txt
+- uvicorn app.main:app --reload
+
+Frontend:
+- npm install
+- npm run dev
+
+====================================================
+9) OUTPUT RULES FOR AI
+====================================================
+• Print folder tree first
+• Then provide ALL code files with exact paths
+• No skipped logic
+• No placeholders
+• Must run immediately
+
+Now generate the entire Bharat Vote MVP.

@@ -1,0 +1,231 @@
+You are my Senior Full-Stack Engineer and System Designer.
+
+I am building “Bharat Vote”, a FastAPI + React based e-voting prototype for academic/college demo purposes (NOT a real government system).
+
+CURRENT FLOW (already implemented):
+- Login with phone/email
+- Upload Voter ID card image
+- Admin approval
+- Token generation
+- Vote casting
+- Cryptographic receipt
+
+PROBLEM:
+- The system does NOT extract voter card details automatically
+- It cannot decide ward/area automatically
+- I have to manually update voter info in backend
+- There is no structured political/ward/candidate data
+
+GOAL:
+Build a **FULLY FUNCTIONAL DEMO** with:
+- Automatic voter card extraction (OCR)
+- Automatic ward & area assignment
+- Dummy but realistic Indian political data
+- End-to-end voting without manual DB edits
+
+⚠️ Constraints:
+- No Aadhaar usage
+- No real Election Commission APIs
+- Demo data only
+- EPIC/Voter ID stored ONLY as hash
+- Must run on Replit and Mac
+
+---
+
+## PART 1 — OCR & VOTER CARD EXTRACTION
+
+1. On `POST /auth/upload-doc`:
+   - Save uploaded image
+   - Run OCR (preferred: pytesseract; fallback: PaddleOCR)
+   - Extract text and parse:
+     - EPIC number
+     - Name
+     - Address
+     - Assembly Constituency (AC)
+     - Polling Part number
+
+2. Store parsed data in DB as JSON:
+   - `extracted_fields`
+   - `epic_hash = sha256(epic_number)`
+   - Never store raw EPIC
+
+3. Add confidence score:
+   - % of required fields successfully extracted
+
+---
+
+## PART 2 — DUMMY ELECTORAL DATABASE (VERY IMPORTANT)
+
+### Create the following tables (SQLAlchemy + SQL):
+
+### 1) constituencies
+Fields:
+- id
+- state
+- district
+- assembly_constituency_code
+- assembly_constituency_name
+
+Example:
+- 158 | West Bengal | Kolkata | WB-158 | Behala Paschim
+
+---
+
+### 2) wards
+Fields:
+- id
+- constituency_id (FK)
+- ward_no
+- area_name
+- polling_part_start
+- polling_part_end
+
+Example:
+- Ward 128 | Behala | Parts 20–25
+
+---
+
+### 3) politicians
+Fields:
+- id
+- name
+- party
+- symbol
+- profile_image (url/path)
+
+Example:
+- Mamata Banerjee | TMC
+- Suvendu Adhikari | BJP
+- Left Front Candidate | CPI(M)
+
+---
+
+### 4) candidates
+Fields:
+- id
+- politician_id (FK)
+- ward_id (FK)
+- election_type (MUNICIPAL / PANCHAYAT)
+- manifesto (text)
+- active (boolean)
+
+---
+
+### 5) elections
+Fields:
+- id
+- election_name
+- election_type
+- constituency_id
+- start_time
+- end_time
+- status (UPCOMING / LIVE / CLOSED)
+
+---
+
+## PART 3 — SEED DUMMY DATA (MANDATORY)
+
+Create a `seed_demo_data.py` that inserts:
+
+- 1 State: West Bengal
+- 2 Districts
+- 3 Assembly Constituencies
+- 10–15 Wards
+- 2–3 Candidates per Ward
+- 3 Parties (TMC, BJP, CPI(M))
+
+Use **realistic Indian names**, but mark as demo.
+
+---
+
+## PART 4 — AUTOMATIC WARD ASSIGNMENT LOGIC
+
+Implement logic:
+
+1. From OCR:
+   - Extract `assembly_constituency`
+   - Extract `part_no`
+
+2. Lookup ward:
+   - Find ward where:
+     part_no BETWEEN polling_part_start AND polling_part_end
+
+3. Auto-assign:
+   - voter.ward_no
+   - voter.area_name
+   - voter.constituency_id
+
+4. If mapping found:
+   - voter becomes ELIGIBLE
+   - Else:
+     - status = NEEDS_ADMIN_REVIEW
+
+Add env var:
+- `DEMO_AUTO_APPROVE=true` → auto approve + auto assign
+- `false` → admin must approve
+
+---
+
+## PART 5 — BALLOT GENERATION (AUTO)
+
+When voter clicks “Vote”:
+
+1. Backend reads voter.ward_id
+2. Fetch candidates for that ward
+3. Return candidate list dynamically:
+   - name
+   - party
+   - symbol
+
+User sees ONLY candidates for their ward.
+
+---
+
+## PART 6 — FRONTEND UX REQUIREMENTS
+
+Add UI screens:
+- “Extracted Voter Details”
+- “Assigned Ward & Area”
+- “Candidates for Your Ward”
+- “Voting Successful + Receipt Hash”
+
+Mask sensitive data:
+- EPIC shown as: `ABCD****123`
+
+Add refresh endpoint:
+- `GET /voter/status?voter_id=...`
+
+---
+
+## PART 7 — ADMIN DASHBOARD
+
+Admin can:
+- View uploaded cards
+- See OCR extracted data + confidence
+- Manually edit extracted fields (demo)
+- Approve / Reject voter
+- View ward mapping
+- View dummy political data
+
+---
+
+## PART 8 — OUTPUT EXPECTATION
+
+You MUST output:
+- Backend code (file-by-file)
+- OCR utility code
+- Regex parser
+- DB schema + migrations
+- Seed scripts for dummy political data
+- Updated frontend components
+- Demo instructions (step-by-step)
+- README explanation clearly stating:
+  “This is a DEMONSTRATION system using mock electoral data”
+
+---
+
+IMPORTANT:
+- Do NOT summarize
+- Provide full working code
+- If OCR fails, include admin manual override
+- Keep system realistic but legally safe

@@ -1,0 +1,68 @@
+You are my Senior Backend Engineer. Fix ONLY this problem in my Bharat Vote FastAPI + SQLAlchemy project:
+
+PROBLEM:
+After voter card upload, the system does not assign ward/area automatically. I currently have to manually update the backend. I want the backend to auto-assign the ward and area using a seeded mapping dataset, and show ward/area in voter status.
+
+SCOPE (ONLY DO THIS):
+1) Add/Update a ward mapping dataset in the DB seed (Kolkata realistic demo) including MY CARD’s constituency:
+   - Add Constituency: WB-168 “Kashipur–Belgachhia” (Kolkata)
+   - Add polling-part range mapping for WB-168:
+     - parts 1–6  -> Ward 1  -> “Cossipore”
+     - parts 7–12 -> Ward 2  -> “Belgachhia”
+     - parts 13–18 -> Ward 3 -> “Tala”
+   - Keep existing demo constituencies/wards, but ensure WB-168 is included.
+
+2) Add NEW demo politicians/candidates (fictional but realistic Kolkata names, NOT real politicians):
+   Parties (demo):
+     - TDP (Flower 🌸)
+     - BJPD (Lotus 🪷)
+     - LFD (Gear ⚙️)
+     - IND (Star ⭐)
+   Add at least 8 new politicians (Kolkata-style names) and create 3 candidates per ward (rotating so each ward gets a different set, not the same 3 every time).
+   Candidates must be mapped to ward_id.
+
+3) Implement AUTO WARD ASSIGNMENT right after upload:
+   - When voter uploads voter card, the backend must assign ward automatically if it has:
+       a) constituency code or constituency name (from OCR OR already stored)
+       b) polling part number (if OCR cannot extract part number, accept it as a user input field in upload form: part_no)
+   - Update the voter record:
+       voters.ward_no, voters.area_name, voters.constituency_id (or constituency_code), voters.eligible = true (only after mapping exists and upload approved OR DEMO_AUTO_APPROVE is true)
+
+4) Add/Update API endpoints needed for the demo:
+   - POST /auth/upload-doc (multipart):
+        fields: voter_id, file, optional part_no
+        behaviour: save upload, run parsing if exists, store extracted_fields json (optional), then run ward assignment using (constituency + part_no)
+   - GET /voter/status?voter_id=...
+        returns:
+        {
+          "eligible": bool,
+          "constituency_code": "...",
+          "constituency_name": "...",
+          "ward_no": int|null,
+          "area_name": str|null,
+          "upload_status": "PENDING|APPROVED|REJECTED",
+          "needs_part_no": bool   (true if ward mapping can’t run without part_no)
+        }
+
+5) Demo mode:
+   - Add env var DEMO_AUTO_APPROVE=true/false
+   - If true: upload becomes APPROVED automatically and ward assignment runs immediately.
+
+IMPORTANT RULES:
+- Do NOT rebuild the entire project.
+- Do NOT add blockchain now.
+- Do NOT change the voting/token/receipt logic unless required for ward assignment.
+- Do NOT store raw EPIC; if extracted, hash it.
+- Output code changes file-by-file with full content for any file you modify:
+  - models.py (if adding missing fields like ward_no/area_name/constituency_code)
+  - seed_demo_data.py (add WB-168 + new politicians)
+  - routes/upload.py (or auth/upload endpoint) to accept part_no and run assignment
+  - any new helper function: utils/ward_assign.py (lookup by constituency + part_no)
+
+Also include EXACT demo steps:
+1) Run seed script
+2) Upload voter card with part_no=10 (example)
+3) Show that voter gets Ward 2, Area “Belgachhia”
+4) Fetch candidates for that ward and proceed to vote
+
+Now implement these minimal changes.
